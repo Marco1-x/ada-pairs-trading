@@ -1,0 +1,12 @@
+# Python 3.11-3.13. Exact versions used to produce the results in the paper.
+numpy==2.1.3
+pandas==2.2.3
+scipy==1.14.1
+statsmodels==0.14.4
+scikit-learn==1.5.2
+matplotlib==3.9.2
+pyyaml==6.0.2
+# Only needed to re-download the data (code/01_get_data.py)
+yfinance>=0.2.54
+# Only needed to open and run the notebooks
+jupyter>=1.0

@@ -1,0 +1,451 @@
+% Machine Learning for Pairs Trading in Swiss Equities
+% SIAM article template (siamart171218), Advanced Data Analytics, HEC Lausanne, 2026.
+% Every number in the text comes from tables/numbers.tex (written by code/08_make_tables.py).
+\documentclass[onefignum,onetabnum]{siamart171218}
+
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\graphicspath{{../figures/}{figures/}}
+\setlength{\emergencystretch}{1.5em}
+\newcommand{\creflastconjunction}{, and~}
+\newsiamremark{hypothesis}{Hypothesis}
+\crefname{hypothesis}{Hypothesis}{Hypotheses}
+
+\input{tables/numbers}
+
+\headers{Machine Learning for Pairs Trading in Swiss Equities}{M. A. Amoussou}
+\title{Machine Learning for Pairs Trading in Swiss Equities\thanks{Individual semester project,
+  Advanced Data Analytics, HEC Lausanne, autumn 2026. Code, data and the
+  recorded presentation are in the GitHub repository submitted with this paper.}}
+\author{Marc Aurel Amoussou\thanks{MSc in Finance, HEC Lausanne, University of Lausanne.}}
+
+\ifpdf
+\hypersetup{pdftitle={Machine Learning for Pairs Trading in Swiss Equities}, pdfauthor={M. A. Amoussou}}
+\fi
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Pairs trading bets that two linked stocks drift apart and then come back together. This paper
+asks whether machine learning helps at the two steps where such a strategy can fail on Swiss
+equities: choosing the pairs and choosing which divergences to trade. Using daily prices of
+\nStocks{} Swiss stocks from \firstDate{} to \lastDate{} and \nWindows{} rolling windows with no
+look-ahead, I compare pairs found by principal component analysis followed by $k$-means or a
+Gaussian mixture with pairs taken from the same sector, all filtered by Engle--Granger
+cointegration tests with false-discovery-rate control. I then label \nEvents{} divergences by
+whether the spread converges within 20 trading days and predict the label with a logistic
+regression, a random forest and a small neural network under walk-forward validation by calendar
+year. Across 20 random seeds of the clustering, $k$-means pairs stay cointegrated out of sample
+slightly more often than sector pairs (\seedMeanKmeans{} against \persistSector{} on average), but the gap is small, varies
+with the seed and is not statistically significant. The classifiers rank divergences only weakly better than
+chance (mean out-of-sample AUC about 0.6, unstable across years), and filtering signals with them
+does not consistently beat trading every signal after costs. Trading every signal earns a small
+positive average return per trade at 5 and 10 basis points per side that disappears at 20.
+\end{abstract}
+
+\begin{keywords}
+pairs trading, cointegration, clustering, classification, walk-forward validation, transaction costs
+\end{keywords}
+
+\begin{AMS}
+62P05, 91G60, 62H30, 68T05
+\end{AMS}
+
+%-------------------------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+A pairs trade buys one stock and sells another when the gap between them looks too wide, and
+closes the position when the gap narrows. The idea is old and simple; what makes it hard is
+that most apparent relationships between two price series are temporary. A strategy can fail in
+two places. It can pick pairs whose link breaks down as soon as money is put on it, and it can
+open trades on divergences that never close. Machine learning is often proposed as a fix for
+both: unsupervised methods to find stocks that really move together, and classifiers to tell
+the divergences that will close from those that will not.
+
+This paper tests both claims on Swiss equities, a market that is small, concentrated and
+liquid in its largest names, and much less studied than the United States. The contribution is
+not a new trading rule but a careful test of whether two standard machine-learning steps add
+anything once the evaluation is out of sample, the randomness of the methods is accounted for,
+and transaction costs are charged. The main findings are negative, and I report them as such:
+clustering finds pairs that are at best slightly more persistent than sector pairs, an
+advantage that depends on the random seed and is not significant, and the classifiers, while better than chance on average, do not turn into a
+reliably better trading filter.
+
+\Cref{sec:question} states the question and reviews the literature, \cref{sec:method} describes
+the methods, \cref{sec:data} the data and its cleaning, \cref{sec:implementation} the
+implementation, \cref{sec:results} the results, and \cref{sec:conclusion} concludes. The
+appendix declares the tools used.
+
+%-------------------------------------------------------------------------------------------
+\section{The research question and the relevant literature}
+\label{sec:question}
+The research question has two parts, each stated as a hypothesis that the data can reject.
+
+\begin{hypothesis}[Selection]\label{hyp:selection}
+Pairs selected among stocks that a PCA + clustering procedure groups together remain
+cointegrated in the following trading window more often than pairs selected among stocks of the
+same sector, under the same statistical filter.
+\end{hypothesis}
+
+\begin{hypothesis}[Timing]\label{hyp:timing}
+Information available when a spread first diverges predicts whether it converges within 20
+trading days, well enough that trading only the divergences predicted to converge earns more per
+trade, after costs, than trading every divergence.
+\end{hypothesis}
+
+\paragraph{Pairs trading and its profitability}
+Gatev, Goetzmann and Rouwenhorst~\cite{gatev2006} documented excess returns from matching US
+stocks by the distance between their normalised prices and trading divergences of two standard
+deviations. Later work found that these profits declined after the 1990s~\cite{dofaff2010} and
+that a large share of them is absorbed by trading costs~\cite{dofaff2012}. Rad, Low and
+Faff~\cite{rad2016} compare distance, cointegration and copula methods and find that the
+cointegration approach performs comparably to the distance method and holds up better in
+turbulent periods. Krauss~\cite{krauss2017} surveys the field and notes that results are very
+sensitive to how pairs are formed, how long they are held, and how costs are modelled.
+
+\paragraph{Cointegration}
+The statistical basis of the approach used here is cointegration~\cite{engle1987}: two
+non-stationary log-price series are cointegrated if a linear combination of them, the spread,
+is stationary. Vidyamurthy~\cite{vidyamurthy2004} turned this into a practical trading framework,
+and Elliott, van der Hoek and Malcolm~\cite{elliott2005} model the spread as a mean-reverting
+Ornstein--Uhlenbeck process, which gives the half-life used below to discard pairs that revert
+too slowly to trade. When hundreds of pairs are tested, some pass by chance; controlling the false
+discovery rate~\cite{bh1995} limits that.
+
+\paragraph{Machine learning for pairs}
+Avellaneda and Lee~\cite{avellaneda2010} use principal components of returns to build
+mean-reverting residuals across the US market. Sarmento and Horta~\cite{sarmento2020} reduce
+returns with PCA and cluster stocks with OPTICS before testing pairs for cointegration, and report
+better risk-adjusted returns than with sector grouping; they also train forecasting models to
+time the trades. This project follows the same two-step logic with methods from the course
+(PCA, $k$-means, Gaussian mixtures, logistic regression, random forests and a neural network),
+applies it to a different market, and adds two checks that are often missing: the dependence of
+the clustering result on its random seed, and a strictly out-of-sample trading evaluation.
+Finally, L\'opez de Prado~\cite{lopezdeprado2018} warns that overlapping financial labels leak
+information between training and test sets unless an embargo is used, which I apply.
+
+%-------------------------------------------------------------------------------------------
+\section{The methodology applied}
+\label{sec:method}
+
+\paragraph{Rolling windows}
+All estimation uses a formation window of 252 trading days (about one year), followed by a
+trading window of 126 days (six months); the windows move forward by 63 days (three months).
+Nothing estimated on a formation window uses prices from its trading window.
+
+\paragraph{Candidate pairs}
+In each formation window, three methods propose candidate pairs. The benchmark takes every pair
+of stocks with the same Yahoo Finance sector label. The two challengers standardise the daily log
+returns of the window, compute their principal components (at most six), describe each stock by
+its loadings on those components, and group stocks with $k$-means or a Gaussian mixture model.
+The number of groups $k\in\{2,\dots,10\}$ maximises the silhouette score of the $k$-means
+solution, and every pair inside a group is a candidate. To keep the number of tests comparable
+across methods, only the 120 candidates with the highest absolute return correlation are kept
+for each method.
+
+\paragraph{Cointegration filter}
+For each candidate pair $(A,B)$ I estimate $\log P_{A,t}=\alpha+\beta\log P_{B,t}+s_t$ by
+ordinary least squares on the formation window and run an augmented Dickey--Fuller test (lag
+length chosen by AIC) on the residual spread $s_t$~\cite{engle1987}. The $p$-values of a method's
+candidates are adjusted with the Benjamini--Hochberg procedure~\cite{bh1995} at a false discovery
+rate of 5\%. A pair is kept if its adjusted $p$-value is below 0.05 and the half-life of its spread,
+$-\ln 2/\lambda$ from the regression $\Delta s_t=c+\lambda s_{t-1}+\varepsilon_t$, lies between 2
+and 60 trading days.
+
+\paragraph{Persistence}
+For \cref{hyp:selection}, each kept pair is re-estimated and re-tested on its trading window; it
+is \emph{persistent} if the new ADF $p$-value is at most 0.05. The persistence rate of a method in
+a window is the share of its kept pairs that are persistent. Because $k$-means and the Gaussian
+mixture depend on their random initialisation, I repeat the whole cluster-based selection for
+\nSeeds{} random seeds.
+
+\paragraph{Events and label}
+In the trading window, the spread is standardised with the mean $\mu$ and standard deviation
+$\sigma$ of the formation window, $z_t=(s_t-\mu)/\sigma$, so the score never uses future data. An
+\emph{event} is the first day on which $|z_t|$ rises above 2. Its label is 1 if, within the next
+20 trading days, the spread crosses zero or comes back within $|z|\le 0.25$, and 0 otherwise.
+\Cref{fig:spread} shows a real example.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{fig_01_spread_example.png}
+\caption{Standardised spread of one selected pair over its trading window. Red dots mark events
+(first crossings of $|z|=2$); dashed lines are the $\pm2$ entry bands, computed from the
+formation window only.}
+\label{fig:spread}
+\end{figure}
+
+\paragraph{Classifiers}
+Nine features are known on the event day: $|z|$, the formation-window spread standard deviation,
+half-life and ADF $p$-value, the 20-day return volatility of each stock and of an equal-weighted
+market average, the 20-day return correlation of the two stocks, and whether they share a sector.
+Three classifiers predict the label: a logistic regression (the simplest model that fits the
+question), a random forest (250 trees, depth at most 6, at least 10 events per leaf) to allow
+non-linear effects and interactions, and a small multilayer perceptron (two hidden layers of 16
+and 8 units). Missing feature values are replaced by training medians; inputs are standardised
+for the logistic regression and the network.
+
+\paragraph{Walk-forward validation}
+Each calendar year from the fifth year with events onward is a test fold. Models are trained on
+all earlier years (expanding window), after dropping training events whose exit date falls
+within 30 days of the test year, so no training label is computed from test-period
+prices~\cite{lopezdeprado2018}. Performance is measured by the area under the ROC curve (AUC)
+on each test year.
+
+\paragraph{Trading rule and costs}
+A trade opens at the close of the event day, short the expensive leg and long the cheap one with
+weights $1$ and $\beta$ normalised to one unit of gross exposure, and closes on the convergence
+day or after 20 trading days. A cost of $c\in\{5,10,20\}$ basis points per side is charged on
+four sides (both legs, entry and exit). The benchmark trades every event; each challenger trades
+an event only if its out-of-sample predicted probability is at least the convergence rate of its
+training set, a threshold fixed before seeing the test year. Both strategies trade the same
+test years.
+
+%-------------------------------------------------------------------------------------------
+\section{The data set: its source, and how it was cleaned}
+\label{sec:data}
+
+\paragraph{Source}
+Daily adjusted closing prices and sector labels were downloaded from Yahoo Finance with the
+\texttt{yfinance} Python package for 117 tickers of shares listed on SIX Swiss Exchange, from
+January 2010 to December 2025. Adjusted prices correct for splits and dividends, which matters
+for spreads held over several weeks. The data is used under Yahoo's terms for personal,
+non-commercial use; the snapshot used here is kept in the repository so that the results can be
+reproduced, since Yahoo revises adjusted prices over time.
+
+\paragraph{Cleaning}
+Of the 117 tickers, \nStocks{} returned prices, over \nDays{} trading days from \firstDate{} to
+\lastDate. \nFull{} stocks have a price on at least 95\% of these days; the other \nPartial{} start
+later or stop earlier because of listings, mergers and delistings. Missing prices are not filled
+or interpolated: filling would create artificial flat stretches and fake mean reversion in the
+spreads. Instead, a stock enters a window only if it has a price on every day of that window's
+formation period. Log returns are computed on adjusted prices; infinite values (from zero
+prices) are set to missing. The sector labels are Yahoo's current classification, used for every
+year (\cref{tab:sectors}). Industrials, healthcare and financial services dominate the
+universe, which gives the sector benchmark many candidates there and very few in thin sectors.
+
+\begin{table}[htbp]
+\caption{Stocks by Yahoo Finance sector. ``Full history'' means a price on at least 95\% of trading days.}
+\label{tab:sectors}
+\centering\small
+\input{tables/tab_sectors}
+\end{table}
+
+%-------------------------------------------------------------------------------------------
+\section{The implementation}
+\label{sec:implementation}
+The project is written in Python with \texttt{pandas} and \texttt{numpy} for data handling,
+\texttt{statsmodels} for the OLS and ADF tests and the Benjamini--Hochberg adjustment,
+\texttt{scikit-learn} for PCA, clustering and the classifiers, \texttt{scipy} for tests, and
+\texttt{matplotlib} for figures; exact versions are pinned in the repository. The code is split
+into one script per stage: obtaining the data, building the stock table, selecting pairs, the
+seed robustness check, building events, fitting models, simulating trades, and producing every
+figure and table of this paper. Each stage reads the files saved by the previous one, so any
+stage can be re-run on its own, and \texttt{code/run\_pipeline.py} runs all of them. Functions
+used by more than one stage, such as the Engle--Granger test or the selection of pairs in a
+window, live in one module (\texttt{code/helpers.py}). All parameters are in one configuration
+file, and every random procedure uses a fixed seed. Every table and figure, and the numerical
+results quoted in the text, are written by code into files that this paper reads, so results are not
+typed by hand. The full pipeline runs in
+about fifteen minutes on two CPU cores, most of it spent on the twenty-seed robustness check, and a run
+from a fresh copy of the repository reproduces every output exactly.
+
+Three implementation choices matter for the results. First, the order of the stocks passed to
+PCA and $k$-means is fixed; an earlier version built it from a Python set, whose order changes
+from run to run, so that the clusters, and therefore the cluster results, changed between runs.
+This is what prompted the multi-seed check in \cref{sec:results}. Second, the model that filters
+trades only ever uses predictions made for a year it was not trained on; an earlier version
+fitted the final model on all events and traded on the same events, which inflated the filtered
+strategy's results. Third, the ADF $p$-values on estimated residuals use the standard Dickey--Fuller
+distribution, whereas the correct critical values for a residual-based cointegration test are
+somewhat stricter~\cite{mackinnon2010}. This makes the filter more permissive than its nominal level,
+but in the same way for all three selection methods, so it does not favour any of them.
+
+%-------------------------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Selection: do cluster pairs persist better?}
+\Cref{tab:persistence} compares the three methods over the \nWindows{} windows. The methods keep a
+similar number of pairs per window (\keptSector{} for sector pairs, \keptKmeans{} for $k$-means,
+\keptGmm{} for the Gaussian mixture), so differences in persistence are not driven by one method
+being more selective. In the main run (seed 42), \persistKmeans{} of $k$-means pairs and
+\persistGmm{} of Gaussian-mixture pairs are still cointegrated in the next window on average,
+against \persistSector{} of sector pairs. Pooling all windows, the $k$-means rate
+(\pooledKmeans) is higher than the sector rate (\pooledSector), but a two-proportion test does
+not reject equality ($z=\zKmeans$, $p=\pKmeans$).
+
+A single run, however, is one draw of the clustering. Repeating the cluster-based selection for
+\nSeeds{} random seeds (\cref{fig:persistence}b and the last columns of \cref{tab:persistence}) gives a
+mean persistence of \seedMeanKmeans{} $\pm$ \seedSdKmeans{} for $k$-means, between \seedMinKmeans{} and
+\seedMaxKmeans{} depending on the seed, and \seedMeanGmm{} $\pm$ \seedSdGmm{} for the Gaussian mixture.
+$k$-means pairs beat the sector benchmark in \seedAboveKmeans{} of the \nSeeds{} seeds, Gaussian-mixture
+pairs in \seedAboveGmm. The picture is therefore a small but fairly consistent advantage for $k$-means,
+of about two percentage points, and none for the Gaussian mixture. The advantage is far smaller than the
+spread across seeds and than the sampling noise of the sector rate itself, which the seed count does not
+capture, so a single run can show anything from a clear win to a loss. \Cref{hyp:selection} is not
+supported at conventional significance levels; at most, the data hint at a modest benefit of $k$-means
+that a larger universe would be needed to confirm. An earlier, non-reproducible version of this pipeline reported
+31\% against 24\% from a single run, close to the best seed here (\seedMaxKmeans): reporting one draw
+would have overstated the result.
+
+\begin{table}[htbp]
+\caption{Out-of-sample persistence of selected pairs. ``Persistence (mean)'' averages the per-window
+rate over windows with at least one kept pair; ``Pooled'' divides all persistent pairs by all kept
+pairs. The last two columns repeat the cluster-based selection for \nSeeds{} random seeds and give
+the mean, standard deviation and range of the mean persistence across seeds.}
+\label{tab:persistence}
+\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\input{tables/tab_persistence}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_02_persistence.png}
+\caption{(a) Distribution of the per-window persistence rate in the main run. (b) Mean persistence
+of cluster-based pairs for each random seed of the clustering; the dashed line is the sector
+benchmark, which does not depend on a seed.}
+\label{fig:persistence}
+\end{figure}
+
+\subsection{Timing: can a classifier predict convergence?}
+The selected pairs produce \nEvents{} events, of which \nConverged{} (\convRate) converge within
+20 trading days; for those that do, the median time to convergence is \medDays{} days. The classes
+are therefore unbalanced, which is why AUC, not accuracy, is the main metric: predicting ``no
+convergence'' every time would already be right about four times out of five.
+
+\Cref{tab:models} reports the walk-forward results over \nFolds{} test years
+(\firstTestYear--\lastTestYear, \nOos{} events). All three models do better than chance on average:
+the mean AUC is \aucLogit{} for the logistic regression, \aucRf{} for the random forest and
+\aucMlp{} for the network. Two features of these numbers matter more than their ranking. The
+differences between models are far smaller than their variation across years (standard deviations
+of 0.14 to 0.20), and each model has an AUC below 0.5 in three or four of the eleven test years
+(\cref{fig:auc}). The flexible models do not find structure that the logistic regression misses:
+with fewer than two thousand events and a weak signal, the extra flexibility mostly fits noise.
+
+\begin{table}[htbp]
+\caption{Walk-forward classification results (mean over test years; standard deviation in
+parentheses). Precision, recall and the share of events traded use the trading threshold, the
+training-set convergence rate.}
+\label{tab:models}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/tab_models}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{fig_03_auc_by_year.png}
+\caption{Out-of-sample AUC of each model by test year. The dotted line is chance (0.5).}
+\label{fig:auc}
+\end{figure}
+
+\subsection{Does the filter make money after costs?}
+\Cref{tab:trading} and \cref{fig:costs} compare the strategies on the same test years. Trading every
+divergence earns an average gross return of \grossBench{} per trade, held \holdDays{} days on
+average. After costs this becomes \retBenchFive{} per trade at 5 basis points per side,
+\retBenchTen{} at 10 and \retBenchTwenty{} at 20: the raw strategy survives low costs but not
+realistic retail costs.
+
+The model chosen in advance for trading is the one with the highest mean AUC, the random forest.
+Its filter keeps \tradesRf{} of the \tradesBench{} trades and raises the hit rate slightly at low cost,
+but its average net return per trade is lower than the benchmark's at every cost level
+(\retRfFive{} against \retBenchFive{} at 5 basis points). The network's filter behaves the same way.
+The logistic regression's filter is the exception: it keeps \tradesLogit{} trades with an average
+net return of \retLogitFive{} at 5 basis points and \retLogitTen{} at 10, above the benchmark, and the
+trades it selects earn significantly more than those it skips (\cref{tab:filter}, $t=\diffTLogit$,
+$p=\diffPLogit$). This result has to be read with care. Three filters were tried, the one that works
+is not the one the pre-specified rule selected, and its advantage contradicts the AUC ranking. A
+$p$-value of \diffPLogit{} remains below 0.05 after a Bonferroni correction for three tests, so the
+logistic filter is worth testing on new data, but it is not yet evidence that machine learning
+reliably improves the strategy. The per-trade Sharpe ratios in \cref{tab:trading} annualise the
+mean and standard deviation of trade returns; trades overlap and last up to 20 days, so they
+describe the trades, not an investable portfolio.
+
+\begin{table}[htbp]
+\caption{Trading results on the out-of-sample test years. Returns are per trade, net of costs on
+four sides.}
+\label{tab:trading}
+\centering\footnotesize
+\input{tables/tab_trading}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Do the filters select better trades than the ones they skip? Mean gross return per trade
+and Welch two-sample $t$-test.}
+\label{tab:filter}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/tab_filter}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_04_return_vs_cost.png}
+\caption{Average net return per trade as a function of the cost per side. The random-forest and network filters give almost the same averages, so their lines overlap.}
+\label{fig:costs}
+\end{figure}
+
+\subsection{Limitations}
+The universe is today's list of Swiss tickers on Yahoo Finance, so companies that disappeared
+before 2025 are missing entirely: the results carry survivorship bias. Sector labels are today's
+and are applied to every year. The backtest prices trades at the close of the event day, ignores
+the cost of borrowing shares, and treats trades independently, so it describes the quality of
+signals rather than the return of a portfolio with limited capital. Windows overlap, so the same
+pair can generate events in two consecutive windows. Finally, the samples are small: \keptTotalGmm{} to \keptTotalKmeans{}
+kept pairs per method over all windows and \nOos{} out-of-sample events, which leaves little power to detect modest
+effects.
+
+%-------------------------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+This project asked whether two standard machine-learning steps improve pairs trading on Swiss
+equities. For selection (\cref{hyp:selection}), pairs found by PCA and $k$-means are slightly more
+persistent than pairs from the same sector on average over twenty clustering seeds, but the gap of about
+two percentage points varies with the seed and is not statistically significant; the Gaussian mixture
+shows no advantage. For timing
+(\cref{hyp:timing}), the classifiers rank divergences slightly better than chance on average, with
+large variation from year to year, and the filter chosen by the pre-specified rule does not beat
+trading every signal after costs. The simple strategy of trading every divergence earns a small
+positive return per trade at 5 and 10 basis points per side, which disappears at 20.
+
+The most useful lessons are methodological. Two errors in an earlier version of this pipeline, an
+unstable ordering of the stocks before clustering and a trading filter fitted on the data it then
+traded, each produced a positive-looking result that disappeared once corrected. Next steps would be
+to test the logistic filter on data after 2025, to add delisted Swiss stocks to remove survivorship
+bias, to use cointegration critical values for estimated residuals, and to simulate a portfolio with
+limited capital and borrowing costs.
+
+\bibliographystyle{siamplain}
+\bibliography{references}
+
+\appendix
+\section{Declaration of tools used}
+\label{sec:tools}
+\raggedright
+\paragraph{Generative AI}
+Claude (Anthropic), used through the claude.ai application, is the only generative AI tool used in
+this project. It was used for the following tasks.
+\begin{itemize}
+\item \emph{Preparation.} Drafting the 200-word proposal from my description of the project, and
+writing explanatory notes on pairs trading and cointegration that I used to study the topic.
+\item \emph{Code.} I wrote the original pipeline (stages 01--07); Claude helped debug it. In the final
+version, Claude (i) moved the functions shared by two stages into \texttt{code/helpers.py};
+(ii) found and fixed the unstable ordering of stocks before clustering and a \texttt{pandas}~3
+incompatibility in \texttt{04\_events.py}; (iii) wrote \texttt{03b\_cluster\_robustness.py};
+(iv) rewrote \texttt{05\_models.py} and \texttt{06\_trading.py} so that trading uses only
+out-of-sample predictions, with an embargo and a threshold fixed on training data;
+(v) wrote \texttt{07\_make\_figures.py}, \texttt{08\_make\_tables.py}, the notebooks and the README.
+I asked for each change, reviewed it and re-ran the pipeline.
+\item \emph{Writing.} Claude drafted this paper in English from my results, earlier French report
+and instructions; I reviewed and edited it, and I checked every number against the outputs of the
+code, from which they are generated automatically.
+\end{itemize}
+\paragraph{Other code}
+No code was copied from other repositories, articles, forums or students. The SIAM class file and
+bibliography style come from the template provided for the course. Published libraries
+(\texttt{numpy}, \texttt{pandas}, \texttt{scipy}, \texttt{statsmodels}, \texttt{scikit-learn},
+\texttt{matplotlib}, \texttt{yfinance}) are used as intended.
+
+\end{document}

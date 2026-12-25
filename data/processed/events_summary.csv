@@ -1,0 +1,4 @@
+selection_method,count,mean
+cluster_gmm,606,0.22277227722772278
+cluster_kmeans,637,0.23861852433281006
+sector,600,0.22166666666666668

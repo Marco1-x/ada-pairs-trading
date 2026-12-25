@@ -1,0 +1,48 @@
+project:
+  seed: 42
+  start_date: "2010-01-01"
+  end_date: "2025-12-31"
+  prices_field: "Adj Close"
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  models_dir: "models"
+  reports_dir: "reports"
+  figures_dir: "figures"
+
+data:
+  tickers_file: "data/raw/tickers_sw.csv"
+  min_coverage_ratio: 0.95
+
+windows:
+  formation_days: 252
+  trading_days: 126
+  step_days: 63
+  label_horizon_days: 20
+
+pairs:
+  z_entry: 2.0             # open when |z| first exceeds 2
+  convergence_band: 0.25   # converged = z crosses 0 or |z| <= 0.25 within the horizon
+  half_life_min: 2
+  half_life_max: 60
+  alpha_fdr: 0.05
+
+features:
+  rolling_vol_days: 20
+  rolling_corr_days: 20
+
+models:
+  min_train_years: 4        # first test year = 5th calendar year with events
+  embargo_days: 30          # drop training events whose exit date is within 30 days of the test year
+  random_forest:
+    n_estimators: 250
+    max_depth: 6
+    min_samples_leaf: 10
+
+robustness:
+  # Random seeds for the clustering robustness check (code/03b_cluster_robustness.py)
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+
+trading:
+  cost_bps_per_side: [5, 10, 20]

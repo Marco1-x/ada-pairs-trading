@@ -1,0 +1,98 @@
+ticker,shortName,sector,industry,country,currency
+ABBN.SW,ABB LTD N,Industrials,Electrical Equipment & Parts,Switzerland,CHF
+ADEN.SW,ADECCO N,Industrials,Staffing & Employment Services,Switzerland,CHF
+ADXN.SW,ADDEX N,Healthcare,Biotechnology,Switzerland,CHF
+AEVS.SW,AEVIS N,Healthcare,Medical Care Facilities,Switzerland,CHF
+ALC.SW,ALCON N,Healthcare,Medical Instruments & Supplies,Switzerland,CHF
+ALLN.SW,ALLREAL N,Real Estate,Real Estate - Diversified,Switzerland,CHF
+AMS.SW,AMS-OSRAM,Technology,Semiconductors,Austria,CHF
+ARBN.SW,ARBONIA N,Industrials,Building Products & Equipment,Switzerland,CHF
+BAER.SW,JULIUS BAER N,Financial Services,Asset Management,Switzerland,CHF
+BANB.SW,BACHEM N,Healthcare,Biotechnology,Switzerland,CHF
+BARN.SW,BARRY CALLEBAUT N,Consumer Defensive,Confectioners,Switzerland,CHF
+BBN.SW,BELLEVUE GROUP N,Financial Services,Asset Management,Switzerland,CHF
+BEAN.SW,BELIMO N,Industrials,Building Products & Equipment,Switzerland,CHF
+BEKN.SW,BEKB / BCBE N,Financial Services,Banks - Regional,Switzerland,CHF
+BELL.SW,BELL FOOD GROUP N,Consumer Defensive,Packaged Foods,Switzerland,CHF
+BION.SW,BB BIOTECH N,Healthcare,Biotechnology,Switzerland,CHF
+BLKB.SW,BASELLAND KB PS,Financial Services,Banks - Regional,Switzerland,CHF
+BOSN.SW,BOSSARD N,Industrials,Industrial Distribution,Switzerland,CHF
+BUCN.SW,BUCHER N,Industrials,Specialty Industrial Machinery,Switzerland,CHF
+CALN.SW,CALIDA N,Consumer Cyclical,Apparel Manufacturing,Switzerland,CHF
+CFR.SW,RICHEMONT N,Consumer Cyclical,Luxury Goods,Switzerland,CHF
+CICN.SW,CICOR TECH N,Technology,Electronic Components,Switzerland,CHF
+CLN.SW,CLARIANT N,Basic Materials,Specialty Chemicals,Switzerland,CHF
+CMBN.SW,CEMBRA MONEY BANK N,Financial Services,Banks - Regional,Switzerland,CHF
+COTN.SW,COMET N,Technology,Scientific & Technical Instruments,Switzerland,CHF
+DAE.SW,DAETWYLER I,Industrials,Industrial Distribution,Switzerland,CHF
+DKSH.SW,DKSH N,Industrials,Consulting Services,Switzerland,CHF
+DOKA.SW,DORMAKABA N,Industrials,Building Products & Equipment,Switzerland,CHF
+EFGN.SW,EFG INTERNATIONAL N,Financial Services,Banks - Diversified,Switzerland,CHF
+EMMN.SW,EMMI N,Consumer Defensive,Packaged Foods,Switzerland,CHF
+ESUN.SW,EDISUN POWER EUROPE N,Utilities,Utilities - Renewable,Switzerland,CHF
+FHZN.SW,FLUGHAFEN ZUERICH N,Industrials,Airports & Air Services,Switzerland,CHF
+FORN.SW,FORBO N,Industrials,Building Products & Equipment,Switzerland,CHF
+GALD.SW,GALDERMA GROUP N,Healthcare,Drug Manufacturers - Specialty & Generic,Switzerland,CHF
+GAV.SW,GAVAZZI N,Industrials,Electrical Equipment & Parts,Switzerland,CHF
+GEBN.SW,GEBERIT N,Industrials,Building Products & Equipment,Switzerland,CHF
+GIVN.SW,GIVAUDAN N,Basic Materials,Specialty Chemicals,Switzerland,CHF
+GRKP.SW,GRAUB KB PS,Financial Services,Banks - Regional,Switzerland,CHF
+GURN.SW,GURIT N,Basic Materials,Specialty Chemicals,Switzerland,CHF
+HIAG.SW,HIAG IMMOBILIEN N,Real Estate,Real Estate - Diversified,Switzerland,CHF
+HOLN.SW,HOLCIM N,Basic Materials,Building Materials,Switzerland,CHF
+HUBN.SW,HUBER+SUHNER N,Technology,Communication Equipment,Switzerland,CHF
+IDIA.SW,IDORSIA N,Healthcare,Biotechnology,Switzerland,CHF
+IFCN.SW,INFICON N,Technology,Scientific & Technical Instruments,Switzerland,CHF
+IMPN.SW,IMPLENIA N,Industrials,Engineering & Construction,Switzerland,CHF
+INRN.SW,INTERROLL N,Industrials,Specialty Industrial Machinery,Switzerland,CHF
+ISN.SW,INTERSHOP N,Real Estate,Real Estate Services,Switzerland,CHF
+JFN.SW,JUNGFRAUBAHN HLD N,Industrials,Railroads,Switzerland,CHF
+KNIN.SW,KUEHNE+NAGEL INT N,Industrials,Integrated Freight & Logistics,Switzerland,CHF
+KURN.SW,KUROS N,Healthcare,Medical Devices,Switzerland,CHF
+LAND.SW,LANDIS+GYR N,Industrials,Electrical Equipment & Parts,Switzerland,CHF
+LECN.SW,LECLANCHE N,Industrials,Electrical Equipment & Parts,Switzerland,CHF
+LISN.SW,LINDT N,Consumer Defensive,Confectioners,Switzerland,CHF
+LOGN.SW,LOGITECH N,Technology,Computer Hardware,Switzerland,CHF
+LONN.SW,LONZA N,Healthcare,Diagnostics & Research,Switzerland,CHF
+MED.SW,MEDARTIS N,Healthcare,Medical Devices,Switzerland,CHF
+METN.SW,METALL ZUG AG,Healthcare,Medical Devices,Switzerland,CHF
+MOBN.SW,MOBIMO N,Real Estate,Real Estate Services,Switzerland,CHF
+MOZN.SW,MOBILEZONE N,Consumer Cyclical,Specialty Retail,Switzerland,CHF
+NESN.SW,NESTLE N,Consumer Defensive,Packaged Foods,Switzerland,CHF
+NOVN.SW,NOVARTIS N,Healthcare,Drug Manufacturers - General,Switzerland,CHF
+OERL.SW,OC OERLIKON N,Industrials,Specialty Industrial Machinery,Switzerland,CHF
+OFN.SW,O FUESSLI N,Industrials,Specialty Business Services,Switzerland,CHF
+ORON.SW,ORIOR N,Consumer Defensive,Packaged Foods,Switzerland,CHF
+PGHN.SW,PARTNERS GROUP N,Financial Services,Asset Management,Switzerland,CHF
+PLAN.SW,PLAZZA N,Real Estate,Real Estate - Diversified,Switzerland,CHF
+PSPN.SW,PSP N,Real Estate,Real Estate Services,Switzerland,CHF
+SANN.SW,SANTHERA N,Healthcare,Biotechnology,Switzerland,CHF
+SCHN.SW,SCHINDLER N,Industrials,Specialty Industrial Machinery,Switzerland,CHF
+SCHP.SW,SCHINDLER PS,Industrials,Specialty Industrial Machinery,Switzerland,CHF
+SCMN.SW,SWISSCOM N,Communication Services,Telecom Services,Switzerland,CHF
+SDZ.SW,SANDOZ GROUP N,Healthcare,Drug Manufacturers - Specialty & Generic,Switzerland,CHF
+SENS.SW,SENSIRION N,Technology,Scientific & Technical Instruments,Switzerland,CHF
+SFSN.SW,SFS GROUP N,Industrials,Tools & Accessories,Switzerland,CHF
+SGKN.SW,ST GALLER KB N,Financial Services,Banks - Regional,Switzerland,CHF
+SGSN.SW,SGS N,Industrials,Consulting Services,Switzerland,CHF
+SIKA.SW,SIKA N,Basic Materials,Specialty Chemicals,Switzerland,CHF
+SLHN.SW,SWISS LIFE HOLDING AG N,Financial Services,Insurance - Diversified,Switzerland,CHF
+SOON.SW,SONOVA N,Healthcare,Medical Devices,Switzerland,CHF
+SPSN.SW,SWISS PRIME SITE N,Real Estate,Real Estate - Diversified,Switzerland,CHF
+SREN.SW,SWISS RE N,Financial Services,Insurance - Reinsurance,Switzerland,CHF
+STMN.SW,STRAUMANN N,Healthcare,Medical Instruments & Supplies,Switzerland,CHF
+SUN.SW,SULZER N,Industrials,Specialty Industrial Machinery,Switzerland,CHF
+SWON.SW,SOFTWAREONE N,Technology,Software - Application,Switzerland,CHF
+TECN.SW,TECAN GROUP AG N,Healthcare,Medical Instruments & Supplies,Switzerland,CHF
+TEMN.SW,TEMENOS N,Technology,Software - Application,Switzerland,CHF
+UBSG.SW,UBS GROUP N,Financial Services,Banks - Diversified,Switzerland,CHF
+UHR.SW,SWATCH GROUP I,Consumer Cyclical,Luxury Goods,Switzerland,CHF
+UHRN.SW,SWATCH GROUP N,Consumer Cyclical,Luxury Goods,Switzerland,CHF
+VACN.SW,VAT GROUP N,Industrials,Specialty Industrial Machinery,Switzerland,CHF
+VARN.SW,VARIA US PROPERTIES N,Real Estate,Real Estate Services,Switzerland,CHF
+VONN.SW,VONTOBEL N,Financial Services,Asset Management,Switzerland,CHF
+VZN.SW,VZ HOLDING N,Financial Services,Asset Management,Switzerland,CHF
+WARN.SW,WARTECK N,Real Estate,Real Estate Services,Switzerland,CHF
+ZEHN.SW,ZEHNDER N,Industrials,Building Products & Equipment,Switzerland,CHF
+ZUGN.SW,ZUG ESTATES HOLDING AG,Real Estate,Real Estate - Diversified,Switzerland,CHF
+ZURN.SW,ZURICH INSURANCE N,Financial Services,Insurance - Diversified,Switzerland,CHF
