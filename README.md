@@ -14,7 +14,7 @@ The project asks two questions about pairs trading on Swiss stocks (2010-2025):
 | Deliverable | Where |
 |---|---|
 | Research paper (SIAM style) | [`paper/paper.pdf`](paper/paper.pdf) |
-| Recording (about 15 minutes) | `RECORDING_LINK` <!-- replace with the file name or the link --> |
+| Recording (about 15 minutes) | [`recording.mp4`](recording.mp4) (narration generated with ElevenLabs, see the declaration of tools) |
 | Data | `data/raw/` (snapshot used in the paper), `data/processed/` |
 | Code | `code/` (one script per stage), `notebooks/` (one notebook per stage) |
 
